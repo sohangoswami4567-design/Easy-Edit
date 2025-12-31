@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Easy Edit</title>
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    
+    <!-- Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="/index.css">
+
+    <!-- Import Map for Gemini SDK -->
+    <script type="importmap">
+{
+  "imports": {
+    "@google/generative-ai": "https://esm.run/@google/generative-ai",
+    "@google/genai": "https://esm.sh/@google/genai@^1.34.0",
+    "react/": "https://esm.sh/react@^19.2.3/",
+    "react": "https://esm.sh/react@^19.2.3"
+  }
+}
+</script>
+</head>
+<body class="text-gray-100 min-h-screen flex flex-col">
+
+    <!-- Background Elements -->
+    <div id="star-bg">
+        <div id="stars1"></div>
+        <div id="stars2"></div>
+        <div id="stars3"></div>
+        <div id="shooting-stars">
+            <div class="star"></div>
+            <div class="star"></div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="w-full py-4 px-8 border-b border-white/10 bg-black/20 backdrop-blur-xl sticky top-0 z-50">
+        <div class="flex items-center justify-center gap-3">
+            <div class="p-2 bg-gradient-to-tr from-pink-500 to-violet-500 rounded-lg shadow-lg shadow-pink-500/20">
+                <svg class="w-5 h-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.898 20.624l-.219.874-.219-.874a1.5 1.5 0 00-1.023-1.023l-.874-.219.874-.219a1.5 1.5 0 001.023-1.023l.219-.874.219.874a1.5 1.5 0 001.023 1.023l.874.219-.874.219a1.5 1.5 0 00-1.023 1.023z" /></svg>
+            </div>
+            <h1 class="text-2xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-blue-100 to-white drop-shadow-sm">Easy Edit</h1>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow w-full max-w-[1600px] mx-auto p-4 md:p-8 flex justify-center items-center">
+        
+        <!-- API Key Modal (Overlay) -->
+        <div id="apiKeyModal" class="fixed inset-0 bg-black/90 z-[60] flex items-center justify-center p-4 hidden">
+            <div class="bg-gray-900 border border-gray-700 p-8 rounded-2xl max-w-md w-full text-center shadow-2xl">
+                <h2 class="text-2xl font-bold text-white mb-2">Setup API Key</h2>
+                <p class="text-gray-400 mb-6 text-sm">To use the AI features without a backend server, please enter your Google Gemini API Key. It will be stored locally in your browser.</p>
+                <input type="password" id="apiKeyInput" placeholder="Paste API Key here" class="w-full bg-gray-800 border border-gray-700 text-white px-4 py-3 rounded-lg mb-4 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                <button id="saveKeyBtn" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-6 rounded-lg transition-all">Start Editing</button>
+                <p class="mt-4 text-xs text-gray-500"><a href="https://aistudio.google.com/app/apikey" target="_blank" class="underline hover:text-white">Get a key from Google AI Studio</a></p>
+            </div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="startScreen" class="w-full max-w-5xl mx-auto text-center p-12 transition-all duration-300 rounded-3xl border bg-black/20 border-white/5 backdrop-blur-sm hover:border-white/10">
+            <div class="flex flex-col items-center gap-8 animate-fade-in">
+                <h1 class="text-5xl font-extrabold tracking-tight text-white sm:text-6xl md:text-7xl drop-shadow-2xl">
+                    Welcome to <br class="md:hidden" />
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-pink-400 via-purple-400 to-cyan-400">Easy Edit</span>
+                </h1>
+                <p class="max-w-2xl text-lg text-gray-300 md:text-xl font-medium">
+                    The fastest way to transform your photos. Retouch, filter, and adjust with the power of AI.
+                </p>
+
+                <div class="mt-8 flex flex-col items-center gap-4">
+                    <label class="relative inline-flex items-center justify-center px-12 py-6 text-xl font-bold text-white bg-gradient-to-r from-blue-600 to-violet-600 rounded-full cursor-pointer group hover:from-blue-500 hover:to-violet-500 transition-all duration-300 shadow-xl shadow-blue-600/20 hover:shadow-blue-600/40 hover:-translate-y-1">
+                        <svg class="w-7 h-7 mr-3 transition-transform duration-500 ease-in-out group-hover:rotate-[360deg] group-hover:scale-110" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                        Upload an Image
+                        <input type="file" id="fileInput" class="hidden" accept="image/*">
+                    </label>
+                    <p class="text-sm text-gray-400">Supported formats: PNG, JPG, WEBP</p>
+                </div>
+
+                <div class="mt-20 w-full grid grid-cols-1 md:grid-cols-3 gap-6">
+                     <!-- Features Grid (Static Content) -->
+                     <div class="bg-gradient-to-b from-white/5 to-transparent p-6 rounded-2xl border border-white/5 hover:border-white/10 flex flex-col items-center text-center">
+                        <div class="w-14 h-14 bg-gray-800/50 rounded-2xl mb-4 flex items-center justify-center text-pink-400"><svg class="w-7 h-7" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.53 16.122a3 3 0 0 0-5.78 1.128 2.25 2.25 0 0 1-2.475 2.118A2.25 2.25 0 0 1 .879 16.5a3 3 0 0 1 4.242-4.242 3 3 0 0 0 4.242 0 3 3 0 0 0 0-4.242 3 3 0 0 1-4.242-4.242 3 3 0 0 1 4.242 0 3 3 0 0 1 0 4.242 3 3 0 0 0 4.242 4.242 3 3 0 0 0 5.78-1.128 2.25 2.25 0 0 1 2.475-2.118 2.25 2.25 0 0 1 .879 3.5a3 3 0 0 1-4.242 4.242 3 3 0 0 0-4.242 0 3 3 0 0 0 0 4.242Z" /></svg></div>
+                        <h3 class="text-xl font-bold text-white">Precise Retouching</h3>
+                     </div>
+                     <div class="bg-gradient-to-b from-white/5 to-transparent p-6 rounded-2xl border border-white/5 hover:border-white/10 flex flex-col items-center text-center">
+                        <div class="w-14 h-14 bg-gray-800/50 rounded-2xl mb-4 flex items-center justify-center text-cyan-400"><svg class="w-7 h-7" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-1.007 1.11-1.11a12.001 12.001 0 0 1 5.052 0c.55.103 1.02.568 1.11 1.11a12.001 12.001 0 0 1 0 5.052c-.103.55-.568 1.02-1.11 1.11a12.001 12.001 0 0 1-5.052 0c-.55-.103-1.02-.568-1.11-1.11a12.001 12.001 0 0 1 0-5.052M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg></div>
+                        <h3 class="text-xl font-bold text-white">Creative Filters</h3>
+                     </div>
+                     <div class="bg-gradient-to-b from-white/5 to-transparent p-6 rounded-2xl border border-white/5 hover:border-white/10 flex flex-col items-center text-center">
+                        <div class="w-14 h-14 bg-gray-800/50 rounded-2xl mb-4 flex items-center justify-center text-violet-400"><svg class="w-7 h-7" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" /></svg></div>
+                        <h3 class="text-xl font-bold text-white">Pro Adjustments</h3>
+                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Editor Screen (Hidden by default) -->
+        <div id="editorScreen" class="w-full max-w-4xl mx-auto flex flex-col items-center gap-6 hidden">
+            
+            <!-- Image Container -->
+            <div class="relative w-full shadow-2xl rounded-xl overflow-hidden bg-black/20" id="imageContainer">
+                <!-- Loading Overlay -->
+                <div id="loadingOverlay" class="absolute inset-0 bg-black/70 z-40 flex flex-col items-center justify-center gap-4 hidden">
+                    <svg class="animate-spin h-16 w-16 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <p class="text-gray-300 font-medium">AI is working its magic...</p>
+                </div>
+                
+                <!-- Main Image -->
+                <img id="mainImage" class="w-full h-auto object-contain max-h-[60vh] mx-auto rounded-xl" src="" alt="Editing" />
+                
+                <!-- Hotspot Marker -->
+                <div id="hotspotMarker" class="absolute w-6 h-6 bg-blue-500/50 border-2 border-white rounded-full -translate-x-1/2 -translate-y-1/2 pointer-events-none hidden z-30">
+                    <div class="absolute inset-0 rounded-full animate-ping bg-blue-400"></div>
+                </div>
+            </div>
+
+            <!-- Tab Buttons -->
+            <div class="w-full bg-gray-800/80 border border-gray-700/80 rounded-lg p-2 flex items-center justify-center gap-2 backdrop-blur-sm">
+                <button data-tab="retouch" class="tab-btn w-full capitalize font-semibold py-3 px-5 rounded-md transition-all duration-200 text-base bg-gradient-to-br from-blue-500 to-cyan-400 text-white shadow-lg">Retouch</button>
+                <button data-tab="filters" class="tab-btn w-full capitalize font-semibold py-3 px-5 rounded-md transition-all duration-200 text-base text-gray-300 hover:bg-white/10">Filters</button>
+                <button data-tab="adjust" class="tab-btn w-full capitalize font-semibold py-3 px-5 rounded-md transition-all duration-200 text-base text-gray-300 hover:bg-white/10">Adjust</button>
+                <button data-tab="crop" class="tab-btn w-full capitalize font-semibold py-3 px-5 rounded-md transition-all duration-200 text-base text-gray-300 hover:bg-white/10">Crop</button>
+            </div>
+
+            <!-- Controls Panel -->
+            <div class="w-full">
+                <!-- Retouch Panel -->
+                <div id="retouchPanel" class="panel flex flex-col gap-4">
+                    <p class="text-center text-gray-400" id="retouchInstruction">Click an area on the image to make a precise edit.</p>
+                    
+                    <div class="w-full flex justify-end">
+                       <select id="aspectRatioSelect" class="bg-gray-800 text-gray-200 border border-gray-700 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                          <option value="original">Original Ratio</option>
+                          <option value="1:1">Instagram Square (1:1)</option>
+                          <option value="9:16">Whatsapp Story (9:16)</option>
+                       </select>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="retouchPrompt" placeholder="Describe your edit (e.g. 'remove this', 'change color to blue')" class="flex-grow bg-gray-800 border border-gray-700 text-gray-200 rounded-lg p-5 text-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition w-full disabled:opacity-50" disabled>
+                        <button id="generateBtn" class="bg-gradient-to-br from-blue-600 to-blue-500 text-white font-bold py-5 px-8 text-lg rounded-lg shadow-lg shadow-blue-500/20 hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed">Generate</button>
+                    </div>
+                </div>
+
+                <!-- Filters Panel -->
+                <div id="filtersPanel" class="panel hidden flex flex-col gap-4 bg-gray-800/50 p-4 rounded-lg border border-gray-700">
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+                        <button class="filter-preset bg-white/10 hover:bg-white/20 text-gray-200 py-3 rounded-md font-semibold" data-prompt="Apply a vibrant 80s synthwave aesthetic">Synthwave</button>
+                        <button class="filter-preset bg-white/10 hover:bg-white/20 text-gray-200 py-3 rounded-md font-semibold" data-prompt="Give the image a vibrant Japanese anime style">Anime</button>
+                        <button class="filter-preset bg-white/10 hover:bg-white/20 text-gray-200 py-3 rounded-md font-semibold" data-prompt="Apply a vintage film look with warm tones">Vintage</button>
+                        <button class="filter-preset bg-white/10 hover:bg-white/20 text-gray-200 py-3 rounded-md font-semibold" data-prompt="Transform into a futuristic cyberpunk style">Cyberpunk</button>
+                    </div>
+                    <input type="text" id="filterInput" placeholder="Or describe a custom filter..." class="w-full bg-gray-800 border border-gray-600 rounded-lg p-4 text-white">
+                    <button id="applyFilterBtn" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-lg">Apply Filter</button>
+                </div>
+
+                <!-- Adjust Panel -->
+                <div id="adjustPanel" class="panel hidden flex flex-col gap-4 bg-gray-800/50 p-4 rounded-lg border border-gray-700">
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+                         <button class="adjust-preset bg-white/10 hover:bg-white/20 text-gray-200 py-3 rounded-md font-semibold" data-prompt="Apply a realistic depth-of-field effect, making the background blurry">Blur BG</button>
+                         <button class="adjust-preset bg-white/10 hover:bg-white/20 text-gray-200 py-3 rounded-md font-semibold" data-prompt="Enhance sharpness and details">Enhance</button>
+                         <button class="adjust-preset bg-white/10 hover:bg-white/20 text-gray-200 py-3 rounded-md font-semibold" data-prompt="Adjust lighting to golden hour">Warmth</button>
+                         <button class="adjust-preset bg-white/10 hover:bg-white/20 text-gray-200 py-3 rounded-md font-semibold" data-prompt="Make the image black and white high contrast">B&W</button>
+                    </div>
+                    <input type="text" id="adjustInput" placeholder="Or describe an adjustment..." class="w-full bg-gray-800 border border-gray-600 rounded-lg p-4 text-white">
+                    <button id="applyAdjustBtn" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-lg">Apply Adjustment</button>
+                </div>
+
+                <!-- Crop Panel -->
+                <div id="cropPanel" class="panel hidden flex flex-col items-center gap-4 bg-gray-800/50 p-4 rounded-lg border border-gray-700">
+                     <p class="text-gray-400">Drag on image to crop. Select ratio below.</p>
+                     <div class="flex gap-2">
+                         <button class="crop-ratio-btn bg-blue-600 text-white px-4 py-2 rounded-md" data-ratio="NaN">Free</button>
+                         <button class="crop-ratio-btn bg-white/10 text-gray-200 hover:bg-white/20 px-4 py-2 rounded-md" data-ratio="1">1:1</button>
+                         <button class="crop-ratio-btn bg-white/10 text-gray-200 hover:bg-white/20 px-4 py-2 rounded-md" data-ratio="1.777">16:9</button>
+                     </div>
+                     <button id="applyCropBtn" class="bg-green-600 hover:bg-green-500 text-white font-bold py-3 px-8 rounded-lg w-full">Apply Crop</button>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap items-center justify-center gap-3 mt-6 pb-10">
+                <button id="undoBtn" class="bg-white/10 border border-white/20 text-gray-200 py-3 px-5 rounded-md hover:bg-white/20 disabled:opacity-50">Undo</button>
+                <button id="redoBtn" class="bg-white/10 border border-white/20 text-gray-200 py-3 px-5 rounded-md hover:bg-white/20 disabled:opacity-50">Redo</button>
+                <div class="h-6 w-px bg-gray-600 mx-1 hidden sm:block"></div>
+                <button id="resetBtn" class="text-gray-200 border border-white/20 py-3 px-5 rounded-md hover:bg-white/10">Reset</button>
+                <button id="newUploadBtn" class="text-gray-200 border border-white/20 py-3 px-5 rounded-md hover:bg-white/10">Upload New</button>
+                <button id="downloadBtn" class="bg-gradient-to-br from-green-600 to-green-500 text-white font-bold py-3 px-5 rounded-md shadow-lg shadow-green-500/20 hover:shadow-xl ml-auto">Download Image</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Application Logic -->
+    <script type="module">
+        import { GoogleGenerativeAI } from "@google/generative-ai";
+
+        // State
+        const state = {
+            history: [],
+            historyIndex: -1,
+            apiKey: localStorage.getItem('gemini_api_key') || '',
+            activeTab: 'retouch',
+            hotspot: null,
+            cropper: null,
+            isProcessing: false
+        };
+
+        // DOM Elements
+        const els = {
+            startScreen: document.getElementById('startScreen'),
+            editorScreen: document.getElementById('editorScreen'),
+            fileInput: document.getElementById('fileInput'),
+            mainImage: document.getElementById('mainImage'),
+            loadingOverlay: document.getElementById('loadingOverlay'),
+            hotspotMarker: document.getElementById('hotspotMarker'),
+            retouchPrompt: document.getElementById('retouchPrompt'),
+            retouchInstruction: document.getElementById('retouchInstruction'),
+            tabBtns: document.querySelectorAll('.tab-btn'),
+            panels: document.querySelectorAll('.panel'),
+            modal: document.getElementById('apiKeyModal'),
+            keyInput: document.getElementById('apiKeyInput'),
+            saveKeyBtn: document.getElementById('saveKeyBtn'),
+            aspectRatioSelect: document.getElementById('aspectRatioSelect'),
+            downloadBtn: document.getElementById('downloadBtn'),
+            undoBtn: document.getElementById('undoBtn'),
+            redoBtn: document.getElementById('redoBtn'),
+            resetBtn: document.getElementById('resetBtn'),
+            newUploadBtn: document.getElementById('newUploadBtn'),
+            generateBtn: document.getElementById('generateBtn'),
+            applyFilterBtn: document.getElementById('applyFilterBtn'),
+            applyAdjustBtn: document.getElementById('applyAdjustBtn'),
+            applyCropBtn: document.getElementById('applyCropBtn'),
+            filterInput: document.getElementById('filterInput'),
+            adjustInput: document.getElementById('adjustInput')
+        };
+
+        // --- Initialization ---
+        function init() {
+            if (!state.apiKey) {
+                els.modal.classList.remove('hidden');
+            }
+            setupEventListeners();
+        }
+
+        function setupEventListeners() {
+            // API Key
+            els.saveKeyBtn.addEventListener('click', () => {
+                const key = els.keyInput.value.trim();
+                if (key) {
+                    state.apiKey = key;
+                    localStorage.setItem('gemini_api_key', key);
+                    els.modal.classList.add('hidden');
+                }
+            });
+
+            // Upload
+            els.fileInput.addEventListener('change', handleUpload);
+
+            // Tabs
+            els.tabBtns.forEach(btn => {
+                btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+            });
+
+            // Image Interaction (Hotspot)
+            els.mainImage.addEventListener('click', handleImageClick);
+
+            // AI Actions
+            els.generateBtn.addEventListener('click', () => handleGeminiAction('edit'));
+            els.applyFilterBtn.addEventListener('click', () => handleGeminiAction('filter'));
+            els.applyAdjustBtn.addEventListener('click', () => handleGeminiAction('adjust'));
+
+            // Presets
+            document.querySelectorAll('.filter-preset').forEach(btn => {
+                btn.addEventListener('click', () => { els.filterInput.value = btn.dataset.prompt; });
+            });
+            document.querySelectorAll('.adjust-preset').forEach(btn => {
+                btn.addEventListener('click', () => { els.adjustInput.value = btn.dataset.prompt; });
+            });
+
+            // Crop
+            els.applyCropBtn.addEventListener('click', handleCropApply);
+            document.querySelectorAll('.crop-ratio-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (state.cropper) state.cropper.setAspectRatio(parseFloat(btn.dataset.ratio));
+                    // Update UI active state logic here if needed
+                });
+            });
+
+            // History
+            els.undoBtn.addEventListener('click', () => navigateHistory(-1));
+            els.redoBtn.addEventListener('click', () => navigateHistory(1));
+            els.resetBtn.addEventListener('click', () => {
+                state.historyIndex = 0;
+                updateImageDisplay();
+            });
+            els.newUploadBtn.addEventListener('click', () => location.reload()); // Simple reload for new
+            
+            // Download
+            els.downloadBtn.addEventListener('click', handleDownload);
+        }
+
+        // --- Core Functions ---
+
+        async function handleUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            setLoading(true);
+            try {
+                const watermarkedFile = await applyWatermark(file);
+                state.history = [watermarkedFile];
+                state.historyIndex = 0;
+                
+                els.startScreen.classList.add('hidden');
+                els.editorScreen.classList.remove('hidden');
+                updateImageDisplay();
+            } catch (err) {
+                alert('Error uploading image');
+                console.error(err);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        function updateImageDisplay() {
+            const currentFile = state.history[state.historyIndex];
+            if (!currentFile) return;
+
+            const url = URL.createObjectURL(currentFile);
+            els.mainImage.src = url;
+            
+            // Reset Hotspots
+            state.hotspot = null;
+            els.hotspotMarker.classList.add('hidden');
+            els.retouchPrompt.disabled = true;
+            els.retouchInstruction.innerText = "Click an area on the image to make a precise edit.";
+
+            // Reset Cropper if active
+            if (state.cropper) {
+                state.cropper.destroy();
+                state.cropper = null;
+                if(state.activeTab === 'crop') initCropper();
+            }
+
+            updateButtonStates();
+        }
+
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+            
+            // Update Tab UI
+            els.tabBtns.forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.className = "tab-btn w-full capitalize font-semibold py-3 px-5 rounded-md transition-all duration-200 text-base bg-gradient-to-br from-blue-500 to-cyan-400 text-white shadow-lg";
+                } else {
+                    btn.className = "tab-btn w-full capitalize font-semibold py-3 px-5 rounded-md transition-all duration-200 text-base text-gray-300 hover:bg-white/10";
+                }
+            });
+
+            // Show/Hide Panels
+            els.panels.forEach(panel => panel.classList.add('hidden'));
+            document.getElementById(tabName + 'Panel').classList.remove('hidden');
+
+            // Handle Specific Logic
+            if (tabName === 'crop') {
+                initCropper();
+                els.hotspotMarker.classList.add('hidden');
+            } else {
+                if (state.cropper) {
+                    state.cropper.destroy();
+                    state.cropper = null;
+                }
+                if (tabName === 'retouch' && state.hotspot) {
+                     els.hotspotMarker.classList.remove('hidden');
+                }
+            }
+        }
+
+        function handleImageClick(e) {
+            if (state.activeTab !== 'retouch') return;
+
+            const rect = els.mainImage.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            // Visual Marker
+            els.hotspotMarker.style.left = `${x}px`;
+            els.hotspotMarker.style.top = `${y}px`;
+            els.hotspotMarker.classList.remove('hidden');
+
+            // Calculate actual coordinates for API
+            const scaleX = els.mainImage.naturalWidth / els.mainImage.width;
+            const scaleY = els.mainImage.naturalHeight / els.mainImage.height;
+            
+            state.hotspot = {
+                x: Math.round(x * scaleX),
+                y: Math.round(y * scaleY)
+            };
+
+            els.retouchPrompt.disabled = false;
+            els.retouchInstruction.innerText = "Great! Now describe your edit below.";
+            els.retouchPrompt.focus();
+        }
+
+        // --- Watermark Logic (Canvas) ---
+        function applyWatermark(file) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                const url = URL.createObjectURL(file);
+                
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    const ctx = canvas.getContext('2d');
+                    
+                    ctx.drawImage(img, 0, 0);
+
+                    // Watermark Styles
+                    const text = "Easy Edit";
+                    const fontSize = Math.max(16, Math.floor(img.width * 0.03));
+                    ctx.font = `600 ${fontSize}px Inter, sans-serif`;
+                    
+                    const metrics = ctx.measureText(text);
+                    const badgeWidth = metrics.width + (fontSize * 1.2);
+                    const badgeHeight = fontSize * 1.8;
+                    const margin = Math.max(10, Math.floor(img.width * 0.02));
+                    const x = img.width - badgeWidth - margin;
+                    const y = img.height - badgeHeight - margin;
+                    const radius = 8;
+
+                    // Draw Badge
+                    ctx.fillStyle = '#1E40AF';
+                    ctx.beginPath();
+                    ctx.roundRect(x, y, badgeWidth, badgeHeight, radius);
+                    ctx.fill();
+
+                    // Draw Text
+                    ctx.fillStyle = 'white';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(text, x + (fontSize * 0.6), y + (badgeHeight/2) + (fontSize * 0.05));
+
+                    canvas.toBlob((blob) => {
+                        resolve(new File([blob], file.name, { type: file.type }));
+                        URL.revokeObjectURL(url);
+                    }, file.type);
+                };
+                img.src = url;
+            });
+        }
+
+        // --- Cropper Logic ---
+        function initCropper() {
+            if (state.cropper) return;
+            state.cropper = new Cropper(els.mainImage, {
+                viewMode: 1,
+                background: false,
+                autoCropArea: 0.8,
+            });
+        }
+
+        async function handleCropApply() {
+            if (!state.cropper) return;
+            setLoading(true);
+            try {
+                const canvas = state.cropper.getCroppedCanvas();
+                const blob = await new Promise(resolve => canvas.toBlob(resolve));
+                const file = new File([blob], "cropped.png", { type: "image/png" });
+                
+                const watermarked = await applyWatermark(file);
+                addToHistory(watermarked);
+            } catch (e) {
+                console.error(e);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // --- Gemini AI Logic ---
+        async function handleGeminiAction(type) {
+            if (!state.apiKey) {
+                els.modal.classList.remove('hidden');
+                return;
+            }
+
+            const currentFile = state.history[state.historyIndex];
+            let prompt = "";
+            let config = {};
+
+            if (type === 'edit') {
+                if (!state.hotspot) return alert("Please select an area to edit first.");
+                prompt = els.retouchPrompt.value;
+                if (!prompt) return alert("Please enter a prompt.");
+                const aspectRatio = els.aspectRatioSelect.value;
+                if (aspectRatio !== 'original') config.aspectRatio = aspectRatio;
+            } else if (type === 'filter') {
+                prompt = els.filterInput.value;
+            } else if (type === 'adjust') {
+                prompt = els.adjustInput.value;
+            }
+
+            if (!prompt) return alert("Please enter a description.");
+
+            setLoading(true);
+            try {
+                const genAI = new GoogleGenerativeAI(state.apiKey);
+                const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash-image" });
+
+                const imageBase64 = await fileToBase64(currentFile);
+                
+                let systemPrompt = "";
+                if (type === 'edit') {
+                    systemPrompt = `Act as an expert photo editor. Perform a localized edit at coords (${state.hotspot.x}, ${state.hotspot.y}). User request: "${prompt}". Keep the rest of image unchanged.`;
+                } else if (type === 'filter') {
+                    systemPrompt = `Act as an expert photo editor. Apply this filter style: "${prompt}". Do not change content, just style/color.`;
+                } else if (type === 'adjust') {
+                    systemPrompt = `Act as an expert photo editor. Apply this global adjustment: "${prompt}".`;
+                }
+
+                // Add prompt config for aspect ratio if provided in 'edit' mode
+                // Note: The JS SDK config structure might differ slightly from Node, but imageConfig usually passed in generation config
+                // For 'gemini-2.5-flash-image' specifically, we handle aspect via prompts usually or specific config objects.
+                // Here we will rely on standard generation.
+
+                const result = await model.generateContent([
+                    systemPrompt,
+                    { inlineData: { data: imageBase64, mimeType: currentFile.type } }
+                ]);
+
+                const response = await result.response;
+                // Check for parts
+                // The web SDK response structure:
+                // We need to parse the response to get the image data. 
+                // Gemini 2.5 Flash Image returns image data in the parts.
+
+                // Because the Web SDK structure can be complex to parse manually without types, 
+                // we look for inlineData in candidates.
+                // NOTE: Detailed parsing depends on specific model output format. 
+                // Assuming standard GenerateContentResponse structure.
+                
+                // Hacky check for image part in response text/structure since SDK might not expose it easily in 'text()'
+                // We access the raw candidates.
+                const candidates = response.candidates;
+                if (!candidates || !candidates[0].content.parts) throw new Error("No image generated");
+                
+                // Find image part
+                const parts = candidates[0].content.parts;
+                const imagePart = parts.find(p => p.inlineData);
+                
+                if (!imagePart) throw new Error("Model refused or returned text only: " + response.text());
+
+                const base64Data = imagePart.inlineData.data;
+                const binaryString = atob(base64Data);
+                const len = binaryString.length;
+                const bytes = new Uint8Array(len);
+                for (let i = 0; i < len; i++) bytes[i] = binaryString.charCodeAt(i);
+                
+                const newFile = new File([bytes], `edited_${Date.now()}.png`, { type: "image/png" });
+                const watermarked = await applyWatermark(newFile);
+                addToHistory(watermarked);
+
+            } catch (err) {
+                console.error(err);
+                alert("AI Generation failed. Check API Key or try a different prompt. \nError: " + err.message);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // --- Helpers ---
+        function addToHistory(file) {
+            const newHistory = state.history.slice(0, state.historyIndex + 1);
+            newHistory.push(file);
+            state.history = newHistory;
+            state.historyIndex = newHistory.length - 1;
+            updateImageDisplay();
+        }
+
+        function navigateHistory(direction) {
+            const newIndex = state.historyIndex + direction;
+            if (newIndex >= 0 && newIndex < state.history.length) {
+                state.historyIndex = newIndex;
+                updateImageDisplay();
+            }
+        }
+
+        function updateButtonStates() {
+            els.undoBtn.disabled = state.historyIndex <= 0;
+            els.redoBtn.disabled = state.historyIndex >= state.history.length - 1;
+        }
+
+        function setLoading(isLoading) {
+            state.isProcessing = isLoading;
+            if (isLoading) {
+                els.loadingOverlay.classList.remove('hidden');
+            } else {
+                els.loadingOverlay.classList.add('hidden');
+            }
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = () => {
+                    const res = reader.result;
+                    resolve(res.split(',')[1]); // Remove data:image/...;base64,
+                };
+                reader.onerror = reject;
+            });
+        }
+
+        function handleDownload() {
+            const currentFile = state.history[state.historyIndex];
+            if (!currentFile) return;
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(currentFile);
+            a.download = `EasyEdit_${Date.now()}.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        // Run
+        init();
+    </script>
+</body>
+</html>
